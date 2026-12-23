@@ -2,40 +2,18 @@ import React, { useMemo } from 'react'
 import PropTypes from 'prop-types'
 import { CheckableIngredient } from '../Ingredients'
 import { PortableText } from '../../lib/sanity'
+import { getStepIngredients } from '../../lib/stepIngredients'
 import Count from './Count'
 
 function Component({ step, count, allIngredients }) {
   const { title, ingredients } = step
-  const ingredientsParsed = useMemo(() => {
-    try {
-      return JSON.parse(ingredients)
-    } catch (e) {
-      return null
-    }
-  }, [])
-
-  // Get the full Ingredients info from the keys in this Method Component
-  let setIngredients = []
-  let componentIngredients = []
-
-  // Oh boy this is a *mess*
-  // ...but it works
-  Object.keys(ingredientsParsed || {}).forEach((setTitle) => {
-    setIngredients = allIngredients.filter((set) => set.title === setTitle)
-
-    if (setIngredients.length > 0) {
-      componentIngredients = setIngredients
-        .map((ingredientGroup) =>
-          ingredientGroup.ingredients.filter(
-            (ingredient) => ingredientsParsed[setTitle][ingredient._key]
-          )
-        )
-        .flat()
-    }
-  })
+  const componentIngredients = useMemo(
+    () => getStepIngredients(ingredients, allIngredients),
+    [ingredients, allIngredients]
+  )
 
   // Render component as a Step if missing ingredients
-  if (!componentIngredients || componentIngredients.length === 0) {
+  if (componentIngredients.length === 0) {
     return (
       <div className="max-w-2xl mx-auto font-serif text-lg leading-relaxed md:flex">
         <Count count={count} />
