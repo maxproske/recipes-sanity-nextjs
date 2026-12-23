@@ -6,7 +6,7 @@ import { InformationCircleIcon } from '@heroicons/react/20/solid'
 import { units } from '../../../studio/src/schemas/components/amountSettings'
 import { useStore } from '../../hooks/useStore'
 import IngredientModal from './IngredientModal'
-import { convertCups, filterAmounts, valueFraction } from './amountHelpers'
+import { convertCups, filterAmounts, formatValue } from './amountHelpers'
 
 function hasModalContent(ingredient) {
   const { alternativeNames } = ingredient
@@ -19,11 +19,9 @@ function Amount({ ingredient, dot }) {
 
   const { amount, note } = ingredient
 
-  const unit = amount ? amount.unit : ''
   const amounts = amount ? amount.amounts : []
 
   const { cupInGrams } = ingredient.ingredient
-  const displayIngredient = ingredient.ingredient
 
   const cup = useStore((state) => state.cup)
   const serves = useStore((state) => state.serves)
@@ -72,30 +70,29 @@ function Amount({ ingredient, dot }) {
           break
 
         case 'Volume':
-        case 'Weight':
-          displayAmount = filterAmounts(displayAmounts, { standard, type: cup })
-
-          // Only volume unit details come along, we need to add weight unit details
-          if (cup === 'Weight') {
-            displayAmount = {
-              ...displayAmount,
-              ...units[standard === 'Imperial' ? 'oz' : 'g'],
-            }
+        case 'Weight': {
+          // Weight needs to know how heavy a cup of this ingredient is. Without
+          // that, keep showing cups rather than a unit with no number.
+          if (cup === 'Weight' && !cupInGrams) {
+            displayAmount = filterAmounts(displayAmounts, { unit: 'cup' })
+            break
           }
 
-          // Dynamically create weight / volume
-          if (cupInGrams) {
-            displayAmount = {
-              ...displayAmount,
-              ...convertCups(
-                amountBase.value * serves,
-                cupInGrams,
-                cup,
-                standard
-              ),
-            }
+          const volumeUnit = standard === 'Imperial' ? 'fl-oz' : 'ml'
+          const weightUnit = standard === 'Imperial' ? 'oz' : 'g'
+          const convertedUnit = cup === 'Weight' ? weightUnit : volumeUnit
+          displayAmount = {
+            unit: convertedUnit,
+            ...units[convertedUnit],
+            ...convertCups(
+              amountBase.value * serves,
+              cupInGrams,
+              cup,
+              standard
+            ),
           }
           break
+        }
 
         default:
           displayAmount = filterAmounts(displayAmounts, { unit: 'cup' })
@@ -111,25 +108,18 @@ function Amount({ ingredient, dot }) {
     displayAmount = { ...amount }
   }
 
-  // Does the amount have decimals?
-  if (
-    displayAmount &&
-    displayAmount.standard === 'Traditional' &&
-    displayAmount.value % 1 > 0
-  ) {
-    if (cup === 'Cups' || (cup !== 'Cups' && unit !== 'Cup')) {
-      displayAmount.valueFraction = valueFraction(displayAmount.value)
-    }
-  }
+  const valueText = formatValue(displayAmount.value, displayAmount.unit)
+  // Allow for thirds typed as 0.333, so 3 × 0.333 cups still counts as one
+  const isPlural = displayAmount.value > 1.01
 
-  // Clean up
-  if (displayAmount && displayAmount.single === 'Quantity') {
-    displayAmount.single = ''
-
-    if (displayAmount.value !== 1 && displayIngredient.plural) {
-      displayIngredient.title = displayIngredient.plural
-    }
-  }
+  // A plain quantity has no unit of its own; the ingredient is the unit
+  const isQuantity = displayAmount.unit === 'quantity'
+  const unitText = isQuantity
+    ? ''
+    : (isPlural && displayAmount.plural) || displayAmount.single
+  const title =
+    (isQuantity && isPlural && ingredient.ingredient.plural) ||
+    ingredient.ingredient.title
 
   return (
     <span className="w-full inline-flex group relative py-1">
@@ -139,36 +129,33 @@ function Amount({ ingredient, dot }) {
         </span>
       )}
       <span className="flex-1">
-        {(displayAmount.value ||
-          displayAmount.single ||
-          displayAmount.plural) && (
+        {(valueText || unitText) && (
           <span className="font-mono text-xs text-caramel-700 whitespace-nowrap">
-            {displayAmount.value &&
-              !displayAmount.valueFraction &&
-              parseFloat(displayAmount.value.toFixed())}
-            {displayAmount.value && displayAmount.valueFraction && (
-              <span className="transform scale-125 inline-block">
-                {displayAmount.valueFraction}
+            {valueText && (
+              <span
+                className={
+                  /[^\d.]/.test(valueText)
+                    ? 'transform scale-125 inline-block'
+                    : undefined
+                }
+              >
+                {valueText}
               </span>
             )}
-            {displayAmount.value ? ` ` : ``}
-            {displayAmount.value &&
-            displayAmount.value !== 1 &&
-            displayAmount.plural
-              ? displayAmount.plural
-              : displayAmount.single}
+            {valueText ? ` ` : ``}
+            {unitText}
             {` `}
           </span>
         )}
         <span className="text-sm font-serif text-caramel-900 group-hover:text-caramel-700">
           {note ? (
             <>
-              {displayIngredient.title}
+              {title}
               <br />
               <span className="text-caramel-500 italic">{note}</span>
             </>
           ) : (
-            displayIngredient.title
+            title
           )}
         </span>
       </span>
@@ -179,7 +166,7 @@ function Amount({ ingredient, dot }) {
           <button
             className="ml-auto opacity-50 group-hover:opacity-100 transition-opacity duration-100 pl-2 pr-1 -my-1 py-1"
             type="button"
-            aria-label={`Other names for ${displayIngredient.title}`}
+            aria-label={`Other names for ${title}`}
             onClick={() => setOpenModal(true)}
           >
             <InformationCircleIcon className="w-4 h-auto text-caramel-500" />

@@ -1,21 +1,19 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react'
 import { set, unset, useClient, useFormValue } from 'sanity'
 import { Stack, Checkbox, Card, Text } from '@sanity/ui'
+import {
+  parseSelection,
+  selectedKeys,
+  toggleSelection,
+} from './pickerSelection'
 
 export default function IngredientPicker(props) {
   const { value, onChange } = props
   const client = useClient({ apiVersion: '2021-05-19' })
   const document = useFormValue([])
 
-  const [valueParsed, setValueParsed] = useState(() => {
-    // Guard against malformed/legacy JSON so a single bad value doesn't crash
-    // the whole method-step form (the web consumer already wraps its parse).
-    try {
-      return value ? JSON.parse(value) : {}
-    } catch {
-      return {}
-    }
-  })
+  const [valueParsed, setValueParsed] = useState(() => parseSelection(value))
+  const checkedKeys = useMemo(() => selectedKeys(valueParsed), [valueParsed])
 
   // Get all ingredient titles + IDs
   const [allIngredients, setAllIngredients] = useState(false)
@@ -51,19 +49,12 @@ export default function IngredientPicker(props) {
 
   const handleChange = useCallback(
     (setTitle, ingredientKey, ingredient) => {
-      const updatedValue = { ...valueParsed }
-
-      if (valueParsed[setTitle] && valueParsed[setTitle][ingredientKey]) {
-        delete updatedValue[setTitle][ingredientKey]
-        if (Object.keys(updatedValue[setTitle]).length === 0) {
-          delete updatedValue[setTitle]
-        }
-      } else {
-        if (!updatedValue[setTitle]) {
-          updatedValue[setTitle] = {}
-        }
-        updatedValue[setTitle][ingredientKey] = ingredient
-      }
+      const updatedValue = toggleSelection(
+        valueParsed,
+        setTitle,
+        ingredientKey,
+        ingredient
+      )
 
       setValueParsed(updatedValue)
       onChange(
@@ -100,12 +91,7 @@ export default function IngredientPicker(props) {
                       ingredientList[setTitle][ingredientKey]
                     )
                   }
-                  checked={
-                    !!(
-                      valueParsed[setTitle] &&
-                      valueParsed[setTitle][ingredientKey]
-                    )
-                  }
+                  checked={checkedKeys.has(ingredientKey)}
                 />
                 <Text size={1}>
                   {ingredientList[setTitle][ingredientKey].title}

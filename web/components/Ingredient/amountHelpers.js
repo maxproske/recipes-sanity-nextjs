@@ -4,7 +4,7 @@ export function convertCups(value, cupInGrams, cup, standard) {
       value:
         standard === 'Metric'
           ? value * cupInGrams
-          : parseInt((cupInGrams * value) / 28.35), // grams to oz
+          : (cupInGrams * value) / 28.35, // grams to oz
     }
   }
 
@@ -12,52 +12,55 @@ export function convertCups(value, cupInGrams, cup, standard) {
     return {
       value:
         standard === 'Metric'
-          ? parseInt((value * 250).toFixed()) // 250ml per cup
-          : parseInt((value * 8.32674).toFixed()), // fluid oz per cup
+          ? value * 250 // 250ml per cup
+          : value * 8.32674, // fluid oz per cup
     }
   }
 
   return {}
 }
 
-export function valueFraction(value) {
-  let withFraction
+const FRACTIONS = [
+  [0, ''],
+  [1 / 8, '⅛'],
+  [1 / 6, '⅙'],
+  [1 / 4, '¼'],
+  [1 / 3, '⅓'],
+  [3 / 8, '⅜'],
+  [1 / 2, '½'],
+  [5 / 8, '⅝'],
+  [2 / 3, '⅔'],
+  [3 / 4, '¾'],
+  [5 / 6, '⅚'],
+  [7 / 8, '⅞'],
+  [1, ''],
+]
 
-  // Truncate to 3 decimal places instead of rounding
-  const truncatedValue = Math.floor(value * 1000) / 1000
-  const valueString = truncatedValue.toFixed(3)
-  const amountEnd = valueString.split('.').pop()
+// Units measured on a scale or jug, where decimals read better than fractions
+const DECIMAL_UNITS = ['g', 'ml', 'oz', 'fl-oz']
 
-  switch (amountEnd) {
-    case '125':
-      withFraction = valueString.replace('.125', `⅛`)
-      break
-    case '250':
-      withFraction = valueString.replace('.250', `¼`)
-      break
-    case '333':
-      withFraction = valueString.replace('.333', `⅓`)
-      break
-    case '500':
-      withFraction = valueString.replace('.500', `½`)
-      break
-    case '666':
-      withFraction = valueString.replace('.666', `⅔`)
-      break
-    case '750':
-      withFraction = valueString.replace('.750', `¾`)
-      break
-    default:
-      withFraction = value
-      break
+/**
+ * Turn an amount into the text shown on the page, without ever rounding away
+ * a meaningful part of it (½ lemon must not become 1, nor 14 g yeast 0 oz).
+ */
+export function formatValue(value, unit) {
+  if (!Number.isFinite(value) || value === 0) return ''
+
+  if (!DECIMAL_UNITS.includes(unit)) {
+    // Tolerance covers thirds typed as 0.33 / 0.333 / 0.67, also when scaled
+    const whole = Math.floor(value)
+    const match = FRACTIONS.find(
+      ([size]) => Math.abs(value - whole - size) < 0.0101
+    )
+    if (match) {
+      const number = whole + (match[0] === 1 ? 1 : 0)
+      if (number || match[1]) return `${number || ''}${match[1]}`
+    }
+    return String(parseFloat(value.toFixed(2)))
   }
 
-  // Get rid of any leading zero
-  if (withFraction && withFraction[0] === '0') {
-    withFraction = withFraction.slice(1)
-  }
-
-  return withFraction
+  if (value >= 10) return String(Math.round(value))
+  return String(parseFloat(value.toFixed(value < 1 ? 2 : 1)))
 }
 
 /**

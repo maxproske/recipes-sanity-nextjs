@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   convertCups,
-  valueFraction,
+  formatValue,
   filterAmounts,
 } from "../amountHelpers.js";
 
@@ -13,7 +13,7 @@ describe("convertCups", () => {
 
   it("converts cups to imperial weight (oz)", () => {
     const result = convertCups(1, 120, "Weight", "Imperial");
-    expect(result.value).toBe(parseInt(120 / 28.35));
+    expect(result.value).toBeCloseTo(4.23);
   });
 
   it("converts cups to metric volume (ml)", () => {
@@ -23,7 +23,7 @@ describe("convertCups", () => {
 
   it("converts cups to imperial volume (fl oz)", () => {
     const result = convertCups(1, 120, "Volume", "Imperial");
-    expect(result.value).toBe(parseInt(8.32674));
+    expect(result.value).toBeCloseTo(8.33);
   });
 
   it("returns empty object for unknown cup type", () => {
@@ -31,25 +31,27 @@ describe("convertCups", () => {
   });
 });
 
-describe("valueFraction", () => {
-  it("converts 0.5 to ½", () => {
-    expect(valueFraction(0.5)).toBe("½");
+describe("formatValue", () => {
+  it.each([
+    [0.5, "quantity", "½"],
+    [1.5, "lb", "1½"],
+    [0.375, "cup", "⅜"],
+    [0.1665, "cup", "⅙"],
+    [0.33, "cup", "⅓"],
+    [0.999, "cup", "1"],
+    [1.332, "cup", "1⅓"],
+    [2, "tsp", "2"],
+    [2.2, "lb", "2.2"],
+    [0.49, "oz", "0.49"],
+    [4.41, "oz", "4.4"],
+    [62.5, "g", "63"],
+    [2.5, "g", "2.5"],
+  ])("shows %s %s as %s", (value, unit, expected) => {
+    expect(formatValue(value, unit)).toBe(expected);
   });
 
-  it("converts 0.25 to ¼", () => {
-    expect(valueFraction(0.25)).toBe("¼");
-  });
-
-  it("converts 0.75 to ¾", () => {
-    expect(valueFraction(0.75)).toBe("¾");
-  });
-
-  it("converts 1.5 to 1½", () => {
-    expect(valueFraction(1.5)).toBe("1½");
-  });
-
-  it("returns whole numbers as-is", () => {
-    expect(valueFraction(2)).toBe(2);
+  it("shows nothing for a missing value", () => {
+    expect(formatValue(undefined, "to-taste")).toBe("");
   });
 });
 

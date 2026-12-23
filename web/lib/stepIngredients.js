@@ -1,17 +1,14 @@
-// A method step stores its ticked ingredients as a JSON string shaped like
-// { [setTitle]: { [ingredientKey]: {...} } }. Resolve that to the full
-// ingredients across every set, in the order the recipe lists them.
+import {
+  parseSelection,
+  selectedKeys,
+} from '../../studio/src/schemas/components/pickerSelection'
+
+// Resolve a method step's ticked ingredients to the full ingredients across
+// every set, in the order the recipe lists them.
 export function getStepIngredients(ingredients, ingredientSets) {
-  let selected
-  try {
-    selected = JSON.parse(ingredients) || {}
-  } catch {
-    return []
-  }
+  const keys = selectedKeys(parseSelection(ingredients))
 
   return (ingredientSets || []).flatMap((set) =>
-    (set.ingredients || []).filter(
-      (ingredient) => selected[set.title]?.[ingredient._key]
-    )
+    (set.ingredients || []).filter((ingredient) => keys.has(ingredient._key))
   )
 }
