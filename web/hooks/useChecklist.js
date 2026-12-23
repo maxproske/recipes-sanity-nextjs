@@ -1,5 +1,9 @@
 import { create } from 'zustand'
 
+// Tapping to cross things off is switched off for now — it was too easy to
+// trigger by accident. Set to true to bring it back.
+export const CHECKLIST_ENABLED = false
+
 // Tap-to-check for ingredients and method steps, keyed by their Sanity _key so
 // ticking an ingredient in the main list also ticks it inside its method step.
 // Saved per recipe so it survives a reload or switching apps mid-cook, but
@@ -56,6 +60,8 @@ export const useChecklist = create((set, get) => ({
 export function useCheckable(key) {
   const isChecked = useChecklist((state) => !!state.checked[key])
   const toggle = useChecklist((state) => state.toggle)
+
+  if (!CHECKLIST_ENABLED) return { isChecked: false, props: {} }
 
   return {
     isChecked,

@@ -3,7 +3,11 @@ import PropTypes from 'prop-types'
 
 import Amount from './Ingredient/Amount'
 import Heading from './Heading'
-import { useChecklist, useCheckable } from '../hooks/useChecklist'
+import {
+  CHECKLIST_ENABLED,
+  useChecklist,
+  useCheckable,
+} from '../hooks/useChecklist'
 
 // The amount renders inside inline-flex spans, which text-decoration doesn't
 // propagate into, so strike the spans directly.
@@ -15,7 +19,9 @@ export function CheckableIngredient({ ingredient, className = '', dot }) {
   return (
     <li
       {...props}
-      className={`${className} cursor-pointer select-none transition-opacity duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-400 ${
+      className={`${className} ${
+        CHECKLIST_ENABLED ? 'cursor-pointer select-none' : ''
+      } transition-opacity duration-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-caramel-400 ${
         isChecked ? checkedClasses : ''
       }`}
     >
@@ -44,7 +50,7 @@ function Ingredients({ ingredientSets }) {
     <>
       <div className="flex items-baseline justify-between">
         <Heading>Ingredients</Heading>
-        {hasChecks ? (
+        {!CHECKLIST_ENABLED ? null : hasChecks ? (
           <button
             type="button"
             onClick={clear}
