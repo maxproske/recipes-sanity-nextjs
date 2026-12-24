@@ -11,8 +11,14 @@ export const useStore = create((set) => ({
   // Serves — really a recipe multiplier (½×, 1×, 2×…). Recipes don't store a
   // yield, so it scales the whole recipe rather than counting servings.
   serves: 1,
-  incrementServes: (increment) =>
-    set((state) => ({ serves: state.serves + increment })),
+  incrementServes: (direction) =>
+    set(({ serves }) => {
+      const steps = [0.5, 1, 2, 2.5, 3]
+      const index = steps.indexOf(serves)
+      if (index === -1) return { serves: serves + direction }
+      const next = steps[Math.max(0, index + direction)]
+      return { serves: next ?? serves + direction }
+    }),
   resetServes: () => set(() => ({ serves: 1 })),
 
   // Cups

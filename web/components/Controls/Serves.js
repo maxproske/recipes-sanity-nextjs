@@ -9,7 +9,7 @@ function Serves() {
   const buttonClasses = `flex items-center justify-center m-1 text-caramel-500 hover:text-caramel-600 hover:bg-white transition-colors duration-100`
   const buttons = [
     {
-      increment: serves === 1 ? -0.5 : -1,
+      increment: -1,
       disabled: serves <= 0.5,
       classes: `${buttonClasses} ${
         serves <= 0.5 ? `opacity-25 pointer-events-none` : ``
@@ -18,7 +18,7 @@ function Serves() {
       sr: `Make less`,
     },
     {
-      increment: serves === 0.5 ? +0.5 : 1,
+      increment: 1,
       disabled: false,
       classes: buttonClasses,
       icon: <PlusIcon className="w-5 h-auto" />,
