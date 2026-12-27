@@ -3,6 +3,7 @@ import { structureTool } from "sanity/structure";
 import { visionTool } from "@sanity/vision";
 import { schemaTypes } from "./src/schemas";
 import { structure, defaultDocumentNode } from "./src/desk-structure";
+import { confirmIngredientRename } from "./src/document-actions/confirmIngredientRename.jsx";
 
 export default defineConfig({
   name: "recipes",
@@ -31,6 +32,13 @@ export default defineConfig({
             action === "publish" ||
             action === "discardChanges" ||
             action === "restore",
+        );
+      }
+      if (context.schemaType === "ingredient") {
+        return prev.map((action) =>
+          action.action === "publish"
+            ? confirmIngredientRename(action)
+            : action,
         );
       }
       return prev;

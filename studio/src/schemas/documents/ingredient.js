@@ -10,6 +10,8 @@ export default {
       name: 'title',
       title: 'Title',
       type: 'string',
+      description:
+        'Shared by every recipe that uses this ingredient. To swap an ingredient in one recipe, change it in that recipe instead.',
     },
     {
       name: 'plural',
