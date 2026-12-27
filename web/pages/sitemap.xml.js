@@ -1,3 +1,4 @@
+import { recipeSlugsQuery } from '../lib/queries'
 import { getClient } from '../lib/sanity.server'
 
 const SITE_URL = 'https://recipes.mproske.com'
@@ -11,9 +12,7 @@ function generateSiteMap(slugs) {
 }
 
 export async function getServerSideProps({ res }) {
-  const slugs = await getClient().fetch(
-    '*[_type == "recipe" && defined(slug.current)][].slug.current'
-  )
+  const slugs = await getClient().fetch(recipeSlugsQuery)
 
   const sitemap = generateSiteMap(slugs)
 

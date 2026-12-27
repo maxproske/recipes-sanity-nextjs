@@ -2,6 +2,7 @@ import { FiGrid, FiBox, FiDroplet } from "react-icons/fi";
 import { units } from "../components/amountSettings";
 import AiImportField from "../components/AiImportField.jsx";
 import HeicImageInput from "../components/HeicImageInput.jsx";
+import { hasIngredients, hasMethod, hasSlug } from "./recipeValidation";
 
 function toPlainText(blocks = []) {
   return blocks
@@ -34,12 +35,14 @@ export default {
       name: "title",
       title: "Title",
       type: "string",
+      validation: (Rule) => Rule.required(),
     },
     {
       name: "slug",
       title: "Slug",
       type: "slug",
       options: { source: "title" },
+      validation: (Rule) => Rule.custom(hasSlug),
     },
     {
       name: "description",
@@ -69,6 +72,7 @@ export default {
       name: "ingredientSets",
       title: "Ingredient Sets",
       type: "array",
+      validation: (Rule) => Rule.custom(hasIngredients),
       of: [
         {
           name: "set",
@@ -149,6 +153,7 @@ export default {
       name: "method",
       title: "Method",
       type: "array",
+      validation: (Rule) => Rule.custom(hasMethod),
       of: [
         {
           name: "component",
