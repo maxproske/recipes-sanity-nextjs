@@ -4,6 +4,7 @@ import Image from "next/image";
 import groq from "groq";
 import { NextSeo } from "next-seo";
 
+import { formatUpdatedDate, splitTestingCredit } from "../lib/recipeDetails";
 import { urlFor } from "../lib/sanity";
 import { filterDataToSingleItem } from "../lib/filterDataToSingleItem";
 import { getClient } from "../lib/sanity.server";
@@ -31,11 +32,14 @@ export default function Recipe({ data, preview }) {
     _id,
     title,
     featuredImage,
-    description,
+    _updatedAt,
     ingredientSets,
     method,
     categories,
   } = page ?? {};
+
+  const { description, credit } = splitTestingCredit(page?.description);
+  const updated = formatUpdatedDate(_updatedAt);
 
   // Each recipe starts at 1× with its own saved ticks — the store is global, so
   // without this a 2× from the last recipe would carry over.
@@ -83,6 +87,16 @@ export default function Recipe({ data, preview }) {
             </figure>
           )}
           <Method ingredientSets={ingredientSets} method={method} />
+          {(credit || updated) && (
+            <footer className="border-t border-caramel-200 pt-6 pb-8 text-center text-sm text-caramel-700 space-y-2">
+              {credit && <p className="font-serif italic">{credit}</p>}
+              {updated && (
+                <p>
+                  Last updated <time dateTime={_updatedAt}>{updated}</time>
+                </p>
+              )}
+            </footer>
+          )}
         </section>
       </main>
     </Layout>
